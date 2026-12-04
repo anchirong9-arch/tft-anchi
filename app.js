@@ -62,7 +62,7 @@
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
   $('tabs').addEventListener('click', function (e) {
-    var b = e.target.closest('.tab'); if (!b) return; show(b.dataset.view);
+    var b = e.target.closest('.tab'); if (!b || !b.dataset.view) return; show(b.dataset.view);
   });
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-goto]'); if (!a) return;
