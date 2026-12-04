@@ -2954,3 +2954,20 @@ window.TFT_DATA = {
  ],
  "source": "brosgg.com master data (2026-12-04) / lolchess.gg · topmeta.gg"
 };
+
+/* 조합 재료·전략가 아이템 아이콘 (brosgg CDN 사본 → assets/icons/item/) */
+window.TFT_ITEM_ICONS = {
+ "뒤집개": "assets/icons/item/spatula.png",
+ "프라이팬": "assets/icons/item/fryingpan.png",
+ "B.F. 대검": "assets/icons/item/bfsword.png",
+ "곡궁": "assets/icons/item/recurvebow.png",
+ "쓸데없이 큰 지팡이": "assets/icons/item/needlesslylargerod.png",
+ "여신의 눈물": "assets/icons/item/tearofthegoddess.png",
+ "쇠사슬 조끼": "assets/icons/item/chainvest.png",
+ "음전자 망토": "assets/icons/item/negatroncloak.png",
+ "거인의 허리띠": "assets/icons/item/giantsbelt.png",
+ "연습용 장갑": "assets/icons/item/sparringgloves.png",
+ "전략가의 왕관": "assets/icons/item/tacticians_crown.png",
+ "전략가의 방패": "assets/icons/item/tacticians_shield.png",
+ "전략가의 망토": "assets/icons/item/tacticians_cape.png"
+};

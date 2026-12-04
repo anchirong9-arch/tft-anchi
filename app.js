@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.TFT_DATA, R = window.TFT_REWARDS, E = window.TFTEngine;
-  var COST = { 1: '#9aa4b2', 2: '#22c55e', 3: '#3b82f6', 4: '#a855f7', 5: '#f59e0b', 7: '#f97316' };
+  var COST = { 1: '#6b7280', 2: '#22c55e', 3: '#3b82f6', 4: '#a855f7', 5: '#eab308', 7: '#f59e0b' };
   var COSTS = [1, 2, 3, 4, 5, 7];
   var TID = {};
   D.traits.forEach(function (t) { TID[t.id] = t; });
@@ -20,6 +20,7 @@
     allowLocked: false,
     maxAdd: 4,
     onlyCraft: true,
+    level: 0,
     unlocked: {}
   };
   try { S.unlocked = JSON.parse(localStorage.getItem('tft19-unlocked') || '{}'); } catch (e) { S.unlocked = {}; }
@@ -27,10 +28,30 @@
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
   function costColor(c) { return COST[c] || '#9aa4b2'; }
+  function costClass(c) { return c >= 6 || !COST[c] ? ' hi' : ''; }
   function slotsOf(list) { return list.reduce(function (n, id) { return n + (CH[id] ? (CH[id].slots || 1) : 1); }, 0); }
 
+  /* 고유(한 기물 전용) 시너지: 9개 카운트에서 제외되므로 따로 모아 보여 준다 */
+  function uniqueTraitsOf(champIds, emblems) {
+    var cnt = {};
+    (champIds || []).forEach(function (id) {
+      var c = CH[id]; if (!c) return;
+      (c.traits || []).forEach(function (tid) {
+        var t = TID[tid];
+        if (t && t.kind === 'UNIQUE') cnt[tid] = (cnt[tid] || 0) + 1;
+      });
+    });
+    Object.keys(emblems || {}).forEach(function (tid) {
+      var t = TID[tid];
+      if (t && t.kind === 'UNIQUE') cnt[tid] = (cnt[tid] || 0) + (emblems[tid] || 0);
+    });
+    return Object.keys(cnt).map(function (tid) {
+      return { id: tid, name: TID[tid].name, count: cnt[tid], icon: TID[tid].icon, tiers: TID[tid].tiers || [] };
+    }).sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name, 'ko'); });
+  }
+
   /* ───────── 탭 ───────── */
-  var views = ['calc', 'emblem', 'unlock', 'reward'];
+  var views = ['calc', 'emblem', 'unlock', 'reward', 'trait'];
   function show(v) {
     views.forEach(function (k) {
       $('view-' + k).classList.toggle('on', k === v);
@@ -82,12 +103,68 @@
   $('q').oninput = function () { S.q = this.value.trim(); renderGrid(); };
   $('allowLocked').onchange = function () { S.allowLocked = this.checked; schedule(); };
   $('maxAdd').onchange = function () { S.maxAdd = +this.value; schedule(); };
+  $('levelSel').onchange = function () { S.level = +this.value; schedule(); };
   $('onlyCraft').onchange = function () { S.onlyCraft = this.checked; renderEmblems(); };
   $('reset').onclick = function () {
     S.selected = []; S.emblems = {}; S.costs = {}; S.q = ''; S.trait = ''; S.kind = '';
     $('q').value = ''; traitSel.value = ''; $('kindSel').value = '';
     [].forEach.call(costChips.children, function (b) { b.classList.remove('on'); });
     renderGrid(); renderEmblems(); renderSelection(); schedule();
+  };
+
+  /* ───────── 덱 프리셋 (localStorage) ───────── */
+  var PRESETS = [];
+  try { PRESETS = JSON.parse(localStorage.getItem('tft19-presets') || '[]'); } catch (e) { PRESETS = []; }
+  if (!Array.isArray(PRESETS)) PRESETS = [];
+
+  function savePresets() { try { localStorage.setItem('tft19-presets', JSON.stringify(PRESETS)); } catch (e) { } }
+  function presetSummary(p) {
+    var em = 0;
+    Object.keys(p.emblems || {}).forEach(function (k) { em += p.emblems[k] || 0; });
+    return '기물 ' + (p.selected || []).length + '종 · 보드 ' + slotsOf(p.selected || []) + '칸 · 상징 ' + em + '개';
+  }
+  function renderPresets() {
+    var box = $('presetList');
+    if (!PRESETS.length) { box.innerHTML = '<span class="hint">저장된 프리셋 없음</span>'; return; }
+    box.innerHTML = PRESETS.map(function (p, i) {
+      var tip = '<div class="tt">' + esc(p.name) + '</div><div class="tl">' + esc(presetSummary(p)) + '</div>' +
+        '<div style="color:var(--dim)">클릭하면 불러옵니다 · ×는 삭제</div>';
+      return '<span class="pchip" data-load="' + i + '" data-tip=\'' + tip.replace(/'/g, '&#39;') + '\'>' +
+        esc(p.name) + '<b data-del="' + i + '" title="삭제">×</b></span>';
+    }).join('');
+  }
+  $('presetList').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    if (del) {
+      var di = +del.dataset.del;
+      if (PRESETS[di]) { var gone = PRESETS[di].name; PRESETS.splice(di, 1); savePresets(); renderPresets(); $('presetMsg').textContent = '삭제됨 · ' + gone; }
+      return;
+    }
+    var chip = e.target.closest('[data-load]'); if (!chip) return;
+    var p = PRESETS[+chip.dataset.load]; if (!p) return;
+    S.selected = (p.selected || []).filter(function (id) { return !!CH[id]; });
+    S.emblems = {};
+    Object.keys(p.emblems || {}).forEach(function (k) { if (TID[k]) S.emblems[k] = p.emblems[k]; });
+    renderGrid(); renderEmblems(); renderSelection(); schedule();
+    $('presetMsg').textContent = '불러옴 · ' + p.name;
+  });
+  $('presetSave').onclick = function () {
+    var msg = $('presetMsg');
+    if (!S.selected.length && !Object.keys(S.emblems).length) { msg.textContent = '기물이나 상징을 먼저 고르세요'; return; }
+    var d = new Date();
+    var pad = function (n) { return ('0' + n).slice(-2); };
+    var def = '덱 ' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var name = ($('presetName').value || '').trim().slice(0, 28) || def;
+    var item = {
+      name: name, selected: S.selected.slice(),
+      emblems: JSON.parse(JSON.stringify(S.emblems)), at: Date.now()
+    };
+    var idx = -1;
+    for (var i = 0; i < PRESETS.length; i++) { if (PRESETS[i].name === name) { idx = i; break; } }
+    if (idx >= 0) PRESETS[idx] = item; else PRESETS.unshift(item);
+    if (PRESETS.length > 12) PRESETS.length = 12;
+    savePresets(); renderPresets(); $('presetName').value = '';
+    msg.textContent = '저장됨 · ' + name;
   };
 
   /* ───────── 툴팁 ───────── */
@@ -112,7 +189,7 @@
   function champTip(c) {
     var tr = c.traits.map(function (id) {
       var t = TID[id];
-      return t ? (t.kind === 'UNIQUE' ? '<span style="color:#8b98ad">' + esc(t.name) + '(고유)</span>' : esc(t.name)) : '';
+      return t ? (t.kind === 'UNIQUE' ? '<span style="color:var(--dim)">' + esc(t.name) + '(고유)</span>' : esc(t.name)) : '';
     }).filter(Boolean).join(' · ');
     var h = '<div class="tt">' + esc(c.disp) + ' <span style="color:' + costColor(c.cost) + '">' + c.cost + '코</span></div>';
     h += '<div class="tl">' + tr + '</div>';
@@ -141,8 +218,8 @@
     var g = $('grid');
     g.innerHTML = list.map(function (c) {
       var on = S.selected.indexOf(c.id) >= 0;
-      return '<button class="champ' + (on ? ' on' : '') + '" data-id="' + c.id + '" data-tip=\'' +
-        champTip(c).replace(/'/g, '&#39;') + '\' style="--c:' + costColor(c.cost) + '">' +
+      return '<button class="champ' + (on ? ' on' : '') + costClass(c.cost) + '" data-id="' + c.id + '" data-tip=\'' +
+        champTip(c).replace(/'/g, '&#39;') + '\' style="--c:' + costColor(c.cost) + '" data-cost="' + c.cost + '">' +
         '<img src="' + c.icon + '" alt="' + esc(c.disp) + '" loading="lazy">' +
         '<span class="ct">' + c.cost + '</span>' +
         (c.lock ? '<span class="lk">🔒</span>' : '') +
@@ -166,7 +243,7 @@
     }
     var html = S.selected.map(function (id) {
       var c = CH[id]; if (!c) return '';
-      return '<span class="selchip" data-tip=\'' + champTip(c).replace(/'/g, '&#39;') + '\' style="--c:' + costColor(c.cost) + '">' +
+      return '<span class="selchip' + costClass(c.cost) + '" data-tip=\'' + champTip(c).replace(/'/g, '&#39;') + '\' style="--c:' + costColor(c.cost) + '">' +
         '<img src="' + c.icon + '" alt="">' + esc(c.disp) +
         '<button data-rm="' + id + '">×</button></span>';
     }).join('');
@@ -204,7 +281,7 @@
   });
 
   /* ───────── 계산 ───────── */
-  var timer = null, busy = false;
+  var timer = null, busy = false, lastCap = null;
   function schedule() {
     if (timer) clearTimeout(timer);
     $('combos').innerHTML = '<p class="hint" style="padding:2px 4px"><span class="spin"></span> 계산 중…</p>';
@@ -212,17 +289,22 @@
   }
 
   function runSolve() {
+    var boardSlots = slotsOf(S.selected);
+    lastCap = S.level ? Math.max(0, S.level - boardSlots) : null;
     if (!S.selected.length && !Object.keys(S.emblems).length) {
       renderTraits(null);
-      $('actHead').innerHTML = '<div class="big">0</div><div class="of">/ 9</div><div class="bar"><i style="width:0"></i></div>';
+      $('actHead').innerHTML = '<div class="big">0</div><div class="of">/ 9</div><div class="bar"><i style="width:0"></i></div>' +
+        (S.level ? '<span class="hint" style="margin-left:8px">레벨 ' + S.level + '칸</span>' : '');
       $('comboSub').textContent = '';
       $('combos').innerHTML = '<p class="hint" style="padding:4px">챔피언이나 상징을 하나라도 고르면 추천 조합이 표시됩니다.<br>' +
         '고유 시너지(한 기물 전용)와 콜라보는 9개 계산에서 제외합니다.</p>';
       return;
     }
+    var maxAdd = S.maxAdd;
+    if (S.level) maxAdd = Math.min(maxAdd, lastCap);
     var t0 = performance.now();
     var res = E.solve(D, {
-      selected: S.selected, emblems: S.emblems, allowLocked: S.allowLocked, maxAdd: S.maxAdd, limit: 10
+      selected: S.selected, emblems: S.emblems, allowLocked: S.allowLocked, maxAdd: maxAdd, limit: 10
     });
     var ms = Math.round(performance.now() - t0);
     renderTraits(res.current);
@@ -237,12 +319,17 @@
           '<span class="kind">' + (t.kind === 'CLASS' ? '직업' : '계열') + '</span>' +
           '<span class="pips"><span class="pip">' + t.mins[0] + '</span></span></div>';
       }).join('');
+      $('uniqList').innerHTML = '<div class="uniqhead"><b>고유 시너지 22종</b> · 9개 카운트에서 제외 — 보드에 올리면 여기에 따로 표시됩니다</div>';
       return;
     }
     var n = cur.activated;
+    var slots = slotsOf(S.selected);
+    var uqNow = uniqueTraitsOf(S.selected, S.emblems);
     act.innerHTML = '<div class="big' + (n >= 9 ? ' ok' : '') + '">' + n + '</div><div class="of">/ 9</div>' +
       '<div class="bar"><i style="width:' + Math.min(100, n / 9 * 100) + '%"></i></div>' +
-      '<span class="hint" style="margin-left:8px">보드 ' + slotsOf(S.selected) + '칸</span>';
+      '<span class="hint" style="margin-left:8px">보드 ' + slots + '칸' +
+      (S.level ? ' / 레벨 ' + S.level + '칸' : '') +
+      (uqNow.length ? ' · 고유 ' + uqNow.length + '종 제외' : '') + '</span>';
 
     var rows = cur.traits.slice().map(function (t) {
       return {
@@ -266,44 +353,69 @@
         '<span class="pips"><span class="cnt' + (t.count ? '' : ' zero') + '">' + t.count + '</span>' + pips + '</span>' +
         '<span class="hint" style="min-width:52px;text-align:right">' + trail + '</span></div>';
     }).join('');
+
+    var uq = uniqueTraitsOf(S.selected, S.emblems);
+    $('uniqList').innerHTML = uq.length
+      ? '<div class="uniqhead"><b>고유 시너지</b> · 9개 카운트에서 제외 (한 기물 전용)</div>' +
+        uq.map(function (u) {
+          var tip = '<div class="tt">' + esc(u.name) + ' <span style="color:var(--dim);font-size:10px">고유</span></div>' +
+            '<div style="color:var(--dim)">한 기물 전용 시너지라 9개 카운트에 포함되지 않습니다.</div>' +
+            (u.tiers || []).map(function (x) { return '<div style="margin-top:2px"><b style="color:var(--acc2)">(' + x.min + ')</b> ' + esc(x.text) + '</div>'; }).join('');
+          return '<div class="trow uniq" data-tip=\'' + tip.replace(/'/g, '&#39;') + '\'>' +
+            '<img src="' + u.icon + '" alt="">' +
+            '<span class="tn">' + esc(u.name) + '</span>' +
+            '<span class="kind">고유</span>' +
+            '<span class="exclbadge">카운트 제외</span>' +
+            '<span class="pips"><span class="cnt zero">' + u.count + '</span></span></div>';
+        }).join('')
+      : '';
   }
 
   function traitTip(t) {
     var tr = TID[t.id];
-    var h = '<div class="tt">' + esc(tr.name) + ' <span style="color:#8b98ad;font-size:10px">' + (tr.kind === 'CLASS' ? '직업' : '계열') + '</span></div>';
-    h += '<div style="color:#8b98ad;max-width:300px">' + esc(tr.desc || '').slice(0, 220) + '</div>';
-    if (tr.id === 'DA_KDA19') h += '<div style="color:#8b98ad;margin-top:3px">* K/DA는 인원수 대신 별 레벨 합으로 단계가 열립니다(1성 기준 = 인원수).</div>';
+    var h = '<div class="tt">' + esc(tr.name) + ' <span style="color:var(--dim);font-size:10px">' + (tr.kind === 'CLASS' ? '직업' : '계열') + '</span></div>';
+    h += '<div style="color:var(--dim);max-width:300px">' + esc(tr.desc || '').slice(0, 220) + '</div>';
+    if (tr.id === 'DA_KDA19') h += '<div style="color:var(--dim);margin-top:3px">* K/DA는 인원수 대신 별 레벨 합으로 단계가 열립니다(1성 기준 = 인원수).</div>';
     (tr.tiers || []).forEach(function (x) {
-      h += '<div style="margin-top:2px"><b style="color:#c9c0ff">(' + x.min + ')</b> ' + esc(x.text) + '</div>';
+      h += '<div style="margin-top:2px"><b style="color:var(--acc2)">(' + x.min + ')</b> ' + esc(x.text) + '</div>';
     });
     return h;
   }
 
   function renderCombos(res, ms) {
     var box = $('combos');
-    $('comboSub').textContent = res.searched ? (res.searched.toLocaleString() + '개 조합 탐색 · ' + ms + 'ms') : '';
+    var sub = res.searched ? (res.searched.toLocaleString() + '개 조합 탐색 · ' + ms + 'ms') : '';
+    if (S.level) sub += (sub ? ' · ' : '') + '레벨 ' + S.level + '칸 제한(추가 최대 ' + lastCap + '명)';
+    $('comboSub').textContent = sub;
     if (res.current.activated >= 9 && !res.combos.length) {
       box.innerHTML = '<p class="hint" style="padding:4px">이미 9개 이상 활성화 상태입니다.</p>';
       return;
     }
     if (!res.combos.length) {
-      box.innerHTML = '<p class="hint" style="padding:4px">최대 ' + S.maxAdd + '명을 더해도 9개가 되지 않습니다. ' +
-        '최대 추가 인원을 늘리거나 해금 기물 포함을 켜 보세요.</p>';
+      box.innerHTML = '<p class="hint" style="padding:4px">' + (S.level && lastCap >= 0 && lastCap < S.maxAdd
+        ? '레벨 ' + S.level + '칸 제한으로 추가 ' + lastCap + '명까지만 넣을 수 있어 9개가 되지 않습니다. 레벨을 올리거나 보드를 비우고 최대 추가 인원을 조절해 보세요.'
+        : '최대 ' + S.maxAdd + '명을 더해도 9개가 되지 않습니다. 최대 추가 인원을 늘리거나 해금 기물 포함을 켜 보세요.') + '</p>';
       return;
     }
     box.innerHTML = res.combos.map(function (c, i) {
       var units = c.add.map(function (u) {
-        return '<span class="newunit" style="--c:' + costColor(u.cost) + '" data-tip=\'' + champTip(u).replace(/'/g, '&#39;') + '\'>' +
+        return '<span class="newunit' + costClass(u.cost) + '" style="--c:' + costColor(u.cost) + '" data-tip=\'' + champTip(u).replace(/'/g, '&#39;') + '\'>' +
           '<img src="' + u.icon + '" alt="">' + esc(u.disp) + '</span>';
       }).join('');
       var tags = c.activatedTraits.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join('');
+      var uq = uniqueTraitsOf(S.selected.concat(c.add.map(function (u) { return u.id; })), S.emblems);
+      var exl = uq.map(function (u) {
+        return '<span class="tag excl" data-tip="장착·보유한 고유 시너지는 9개 카운트에서 빠집니다.">' +
+          '고유 제외 · ' + esc(u.name) + '</span>';
+      }).join('');
+      var tot = slotsOf(S.selected) + c.units;
       return '<div class="combo">' +
         '<div class="combo-top"><span class="t">' + (i + 1) + '안 · 추가 ' + c.units + '명</span>' +
-        '<span class="m">' + c.gold + '골드 · 시너지 ' + c.total + '개</span>' +
+        '<span class="m">' + c.gold + '골드 · 시너지 ' + c.total + '개 · 보드 ' + tot + '칸</span>' +
         (c.add.length ? '<button class="apply" data-add="' + c.add.map(function (u) { return u.id; }).join(',') + '">선택에 추가</button>' : '') +
         '</div>' +
         (units ? '<div class="newunits">' + units + '</div>' : '<div class="hint" style="margin-bottom:6px">추가 기물 없이 조건 충족</div>') +
-        '<div class="tags">' + tags + '</div></div>';
+        '<div class="tags">' + tags + exl + '</div></div>';
     }).join('');
   }
   $('combos').addEventListener('click', function (e) {
@@ -313,34 +425,70 @@
   });
 
   /* ───────── 상징표 ───────── */
+  var ITEM_ICON = window.TFT_ITEM_ICONS || {};
+  var KIND_COLOR = { TRAIT: '#c084fc', CLASS: '#60a5fa' };
+  function ingHtml(name) {
+    var src = ITEM_ICON[name];
+    return '<span class="ing">' +
+      (src ? '<img src="' + src + '" alt="' + esc(name) + '" loading="lazy">' : '<span class="noimg">?</span>') +
+      '<span class="lb">' + esc(name) + '</span></span>';
+  }
+  function outIng(label, src, color) {
+    return '<span class="ing out" style="--tc:' + color + '">' +
+      (src ? '<img src="' + src + '" alt="' + esc(label) + '" loading="lazy">' : '<span class="noimg">?</span>') +
+      '<span class="lb">' + esc(label) + '</span></span>';
+  }
+  function eqHtml(a, b, outName, outSrc, color) {
+    return '<div class="eq">' + ingHtml(a) + '<span class="op">+</span>' + ingHtml(b) +
+      '<span class="op eqsign">=</span>' + outIng(outName, outSrc, color) + '</div>';
+  }
+  function embCard(e, color) {
+    var a = e.craft[0], b = e.craft[1];
+    var base = (a === '뒤집개' || a === '프라이팬') ? a : b;
+    var comp = (base === a) ? b : a;
+    var tip = '<div class="tt">' + esc(e.name) + '</div>' +
+      '<div class="tl">장착 시 ' + esc(e.traitName) + ' 특성 획득</div>' +
+      '<div>조합 · ' + esc(base) + ' + ' + esc(comp) + '</div>' +
+      (e.effect ? '<div class="lk">' + esc(e.effect) + '</div>' : '');
+    return '<div class="ecard" data-tip=\'' + tip.replace(/'/g, '&#39;') + '\'>' +
+      '<div class="hd"><b>' + esc(e.name) + '</b><span class="tag">' + esc(e.traitName) + '</span></div>' +
+      eqHtml(base, comp, e.traitName, e.icon, color) +
+      '<div class="eff">' + (e.effect ? esc(e.effect) : '<span class="hint">추가 효과 없음 — 특성만 획득</span>') + '</div></div>';
+  }
   function renderEmblemTable() {
     var craft = D.emblems.filter(function (e) { return e.craft.length; });
     var nocraft = D.emblems.filter(function (e) { return !e.craft.length; });
-    $('embSub').textContent = '제작 가능 ' + craft.length + '종 · 제작 불가 ' + nocraft.length + '종';
-    $('embTable').querySelector('tbody').innerHTML = craft.map(function (e) {
-      var a = e.craft[0], b = e.craft[1];
-      var base = (a === '뒤집개') ? a : b, comp = (a === '뒤집개') ? b : a;
-      if (a === '프라이팬' || b === '프라이팬') { base = '프라이팬'; comp = (a === '프라이팬') ? b : a; }
-      return '<tr><td><img src="' + e.icon + '" style="width:34px;height:34px;border-radius:7px" alt=""></td>' +
-        '<td><b>' + esc(e.name) + '</b></td>' +
-        '<td><span class="tag">' + esc(e.traitName) + '</span></td>' +
-        '<td>' + esc(base) + '</td><td>' + esc(comp) + '</td>' +
-        '<td class="hint">' + (e.effect ? esc(e.effect) : '— (특성 획득만)') + '</td></tr>';
-    }).join('');
+    var tList = craft.filter(function (e) { return e.craft.indexOf('뒤집개') >= 0; });
+    var cList = craft.filter(function (e) { return e.craft.indexOf('프라이팬') >= 0; });
+    $('embSub').textContent = '계열 ' + tList.length + '종 · 직업 ' + cList.length + '종 · 제작 불가 ' + nocraft.length + '종';
+    $('embSpSub').textContent = '계열 상징 ' + tList.length + '종';
+    $('embClSub').textContent = '직업 상징 ' + cList.length + '종';
+    $('embNoSub').textContent = nocraft.length + '종 — 증강·보상 등 별도 획득';
+    $('embCardsT').innerHTML = tList.map(function (e) { return embCard(e, KIND_COLOR.TRAIT); }).join('');
+    $('embCardsC').innerHTML = cList.map(function (e) { return embCard(e, KIND_COLOR.CLASS); }).join('');
+
     $('embTable2').querySelector('tbody').innerHTML = nocraft.map(function (e) {
-      return '<tr><td><img src="' + e.icon + '" style="width:34px;height:34px;border-radius:7px" alt=""></td>' +
+      return '<tr><td><img src="' + e.icon + '" style="width:40px;height:40px;border-radius:8px" alt="" loading="lazy"></td>' +
         '<td><b>' + esc(e.name) + '</b></td>' +
         '<td><span class="tag">' + esc(e.traitName) + '</span></td>' +
         '<td class="hint">조합 불가 — 증강·보상 등 별도 획득</td>' +
         '<td class="hint">' + (e.effect ? esc(e.effect) : '— (특성 획득만)') + '</td></tr>';
     }).join('');
+
     var tac = [
-      { n: '전략가의 왕관', c: '뒤집개 + 뒤집개', e: '아군 최대 인원 +1. 전투에서 10초 후 10% 확률로 1골드 획득' },
-      { n: '전략가의 방패', c: '프라이팬 + 프라이팬', e: '아군 최대 인원 +1. 아이템 장착자가 사망하면 10% 확률로 1골드 획득' },
-      { n: '전략가의 망토', c: '뒤집개 + 프라이팬', e: '아군 최대 인원 +1. 전투 시작 10초 후 10% 확률로 1골드 획득' }
+      { n: '전략가의 왕관', c: ['뒤집개', '뒤집개'], e: '아군 최대 인원 +1. 전투 승리 시 10% 확률로 1골드 획득' },
+      { n: '전략가의 방패', c: ['프라이팬', '프라이팬'], e: '아군 최대 인원 +1. 장착 유닛이 사망하면 10% 확률로 1골드 획득' },
+      { n: '전략가의 망토', c: ['뒤집개', '프라이팬'], e: '아군 최대 인원 +1. 전투 시작 10초 후 10% 확률로 1골드 획득' }
     ];
-    $('tacTable').querySelector('tbody').innerHTML = tac.map(function (x) {
-      return '<tr><td><b>' + esc(x.n) + '</b></td><td>' + esc(x.c) + '</td><td class="hint">' + esc(x.e) + '</td></tr>';
+    $('embCardsTac').innerHTML = tac.map(function (x) {
+      var tip = '<div class="tt">' + esc(x.n) + '</div>' +
+        '<div class="tl">아군 최대 인원(팀 규모) +1</div>' +
+        '<div>조합 · ' + esc(x.c.join(' + ')) + '</div>' +
+        '<div class="lk">' + esc(x.e) + '</div>';
+      return '<div class="ecard" data-tip=\'' + tip.replace(/'/g, '&#39;') + '\'>' +
+        '<div class="hd"><b>' + esc(x.n) + '</b><span class="tag gold">팀 규모 +1</span></div>' +
+        eqHtml(x.c[0], x.c[1], x.n, ITEM_ICON[x.n], '#fbbf24') +
+        '<div class="eff">' + esc(x.e) + '</div></div>';
     }).join('');
   }
 
@@ -386,8 +534,8 @@
   });
   function save() { try { localStorage.setItem('tft19-unlocked', JSON.stringify(S.unlocked)); } catch (e) { } }
 
-  /* ───────── 보상/시너지 표 ───────── */
-  var rq = '', rKind = '';
+  /* ───────── 보상표 ───────── */
+  var rq = '';
   function renderRewardChamps() {
     var html = R.unitRewards.filter(function (u) {
       if (rq && (u.name + ' ' + u.trait + ' ' + u.cond).toLowerCase().indexOf(rq.toLowerCase()) < 0) return false;
@@ -398,6 +546,7 @@
     }).join('');
     $('rewardChamps').innerHTML = '<h3 style="font-size:12.5px;margin:0 0 8px">보상 조건이 다른 기물</h3>' +
       '<div class="tcards">' + (html || '<p class="hint">검색 결과가 없습니다.</p>') + '</div>';
+    if ($('rewSub')) $('rewSub').textContent = '보상 조건 기물 ' + R.unitRewards.length + '종 · 상세 보상 6종';
   }
 
   function rewardTableRows(t) {
@@ -459,19 +608,21 @@
     $('rewardTables').innerHTML = h;
   }
 
+  /* ───────── 시너지표 ───────── */
+  var tq = '', tKind = '';
   function renderTraitCards() {
     var list = D.traits.filter(function (t) {
-      if (rKind && t.kind !== rKind) return false;
-      if (rq) {
+      if (tKind && t.kind !== tKind) return false;
+      if (tq) {
         var hay = (t.name + ' ' + (t.desc || '') + ' ' + (t.tiers || []).map(function (x) { return x.text; }).join(' ')).toLowerCase();
-        if (hay.indexOf(rq.toLowerCase()) < 0) return false;
+        if (hay.indexOf(tq.toLowerCase()) < 0) return false;
       }
       return true;
     }).sort(function (a, b) {
       var ord = { TRAIT: 0, CLASS: 1, UNIQUE: 2 };
       return ord[a.kind] - ord[b.kind] || a.name.localeCompare(b.name, 'ko');
     });
-    $('rewSub').textContent = '계열 14 · 직업 14 · 고유 22 (표시 ' + list.length + ')';
+    $('traitSub').textContent = '계열 14 · 직업 14 · 고유 22 (표시 ' + list.length + ')';
     $('traitCards').innerHTML = list.map(function (t) {
       var kindLabel = t.kind === 'CLASS' ? '직업' : t.kind === 'TRAIT' ? '계열' : '고유';
       var tiers = (t.tiers || []).map(function (x) {
@@ -483,10 +634,30 @@
     }).join('');
   }
 
+  /* ───────── 테마 (라이트/다크) ───────── */
+  var THEME_KEY = 'tft19-theme';
+  function applyTheme(t) {
+    var light = t === 'light';
+    document.body.classList.toggle('light', light);
+    var b = $('themeToggle');
+    if (b) { b.textContent = light ? '☀️' : '🌙'; b.title = light ? '다크 모드로 전환' : '라이트 모드로 전환'; }
+  }
+  (function initTheme() {
+    var t = 'dark';
+    try { t = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { t = 'dark'; }
+    applyTheme(t);
+    $('themeToggle').onclick = function () {
+      var next = document.body.classList.contains('light') ? 'dark' : 'light';
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) { }
+      applyTheme(next);
+    };
+  })();
+
   /* ───────── 초기화 ───────── */
   renderGrid();
   renderSelection();
   renderEmblems();
+  renderPresets();
   renderEmblemTable();
   renderUnlockChips();
   renderUnlocks();
@@ -495,6 +666,7 @@
   renderTraitCards();
   runSolve();
 
-  $('rq').addEventListener('input', function () { rq = this.value.trim(); renderRewardChamps(); renderTraitCards(); });
-  $('rKind').addEventListener('change', function () { rKind = this.value; renderTraitCards(); });
+  $('rq').addEventListener('input', function () { rq = this.value.trim(); renderRewardChamps(); });
+  $('tq').addEventListener('input', function () { tq = this.value.trim(); renderTraitCards(); });
+  $('tKind').addEventListener('change', function () { tKind = this.value; renderTraitCards(); });
 })();
