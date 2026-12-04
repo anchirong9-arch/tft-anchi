@@ -272,6 +272,7 @@
     var tr = TID[t.id];
     var h = '<div class="tt">' + esc(tr.name) + ' <span style="color:#8b98ad;font-size:10px">' + (tr.kind === 'CLASS' ? '직업' : '계열') + '</span></div>';
     h += '<div style="color:#8b98ad;max-width:300px">' + esc(tr.desc || '').slice(0, 220) + '</div>';
+    if (tr.id === 'DA_KDA19') h += '<div style="color:#8b98ad;margin-top:3px">* K/DA는 인원수 대신 별 레벨 합으로 단계가 열립니다(1성 기준 = 인원수).</div>';
     (tr.tiers || []).forEach(function (x) {
       h += '<div style="margin-top:2px"><b style="color:#c9c0ff">(' + x.min + ')</b> ' + esc(x.text) + '</div>';
     });
