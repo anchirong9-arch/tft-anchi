@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>롤체 SET 19 스미치 해금 도우미 · 상징표</title>
+<meta name="description" content="TFT SET 19 프리즘 투어 — 보유 기물·상징으로 시너지 9개 활성화 조합을 찾는 스미치 해금 도우미. 상징 조합표·해금 조건표·시너지 보상표 포함.">
+<style>
+:root{
+  --bg:#0d1017; --bg2:#121722; --panel:#151b26; --panel2:#1a2130; --line:#243040;
+  --txt:#e6ebf4; --dim:#8b98ad; --dim2:#5d6b80;
+  --acc:#7c5cff; --acc2:#22d3ee; --ok:#22c55e; --warn:#f59e0b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 15% -10%, #1b2333 0%, var(--bg) 55%) no-repeat, var(--bg);
+  color:var(--txt); font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Malgun Gothic",sans-serif;
+  font-size:13px; line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+a{color:var(--acc2);text-decoration:none}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1580px;margin:0 auto;padding:14px 18px 60px}
+header.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0 12px}
+.brand{display:flex;flex-direction:column;gap:2px}
+.brand b{font-size:17px;letter-spacing:-.3px}
+.brand span{color:var(--dim);font-size:11.5px}
+.badge{font-size:10.5px;padding:2px 7px;border-radius:99px;border:1px solid var(--line);color:var(--dim);background:var(--panel)}
+.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tab{padding:7px 13px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font-size:12.5px;font-weight:600}
+.tab:hover{border-color:#37475f;color:var(--txt)}
+.tab.on{background:linear-gradient(180deg,#2b2350,#1e1a37);border-color:#4b3fa8;color:#fff;box-shadow:0 0 0 1px #4b3fa8 inset}
+section.view{display:none}
+section.view.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.panel + .panel{margin-top:12px}
+.panel-h{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#171e2b,#141a25)}
+.panel-h h2{margin:0;font-size:13px;font-weight:700;letter-spacing:-.2px}
+.panel-h .sub{color:var(--dim);font-size:11px;font-weight:500}
+.panel-b{padding:12px 13px}
+.hint{color:var(--dim);font-size:11.5px}
+
+/* ── 계산기 레이아웃 ── */
+.calc{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(430px,.95fr);gap:13px;align-items:start}
+@media (max-width:1180px){.calc{grid-template-columns:1fr}}
+.col-right{position:sticky;top:10px}
+@media (max-width:1180px){.col-right{position:static}}
+
+/* 검색/필터 */
+.toolbar{display:flex;flex-direction:column;gap:9px}
+.searchrow{display:flex;gap:8px}
+input[type=search],input[type=text]{
+  width:100%;padding:8px 11px;border-radius:9px;border:1px solid var(--line);background:#0e1420;color:var(--txt);font-size:12.5px;outline:none
+}
+input[type=search]:focus{border-color:#4b3fa8;box-shadow:0 0 0 3px rgba(124,92,255,.15)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{padding:5px 10px;border-radius:8px;border:1px solid var(--line);background:#101725;color:var(--dim);font-size:12px;font-weight:700}
+.chip:hover{color:var(--txt)}
+.chip.on{color:#fff;border-color:#5b4bd6;background:#241f45}
+.chip.c1.on{border-color:#9aa4b2;background:#2a2f38;color:#dfe6f0}
+.chip.c2.on{border-color:#22c55e;background:#12321f;color:#86efac}
+.chip.c3.on{border-color:#3b82f6;background:#122644;color:#93c5fd}
+.chip.c4.on{border-color:#a855f7;background:#2a1240;color:#d8b4fe}
+.chip.c5.on{border-color:#f59e0b;background:#3a2a08;color:#fcd34d}
+.chip.c7.on{border-color:#f97316;background:#3d1d06;color:#fdba74}
+select{padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:#0e1420;color:var(--txt);font-size:12px;max-width:190px}
+.linkbtn{background:none;border:none;color:var(--dim);font-size:11.5px;text-decoration:underline;padding:2px}
+.linkbtn:hover{color:var(--txt)}
+
+/* 선택된 기물 */
+.selbar{display:flex;flex-wrap:wrap;gap:6px;min-height:30px;align-items:center}
+.selchip{display:flex;align-items:center;gap:5px;padding:3px 6px 3px 3px;border-radius:8px;background:#1d2637;border:1px solid #2d3b52;font-size:11.5px}
+.selchip img{width:22px;height:22px;border-radius:5px;border:1.5px solid var(--c,#345);display:block}
+.selchip button{background:none;border:none;color:var(--dim2);font-size:13px;line-height:1;padding:0 2px}
+.selchip button:hover{color:#ff6b6b}
+
+/* 챔피언 그리드 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;max-height:min(52vh,430px);overflow-y:auto;padding:2px 4px 4px 0}
+.grid::-webkit-scrollbar{width:9px}
+.grid::-webkit-scrollbar-thumb{background:#2b3648;border-radius:9px}
+.champ{position:relative;border:1px solid var(--c,#2a3648);background:#0f1622;border-radius:9px;padding:3px;display:flex;flex-direction:column;gap:2px;align-items:center;overflow:hidden;transition:transform .06s}
+.champ:hover{transform:translateY(-1px);border-color:var(--c)}
+.champ img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:6px;display:block;background:#0b0f16}
+.champ .nm{font-size:9.5px;color:#cdd7e6;line-height:1.15;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%}
+.champ .ct{position:absolute;top:5px;left:5px;font-size:9px;font-weight:800;background:#0b0f16cc;border:1px solid var(--c);color:var(--c);border-radius:4px;padding:0 3px;line-height:13px}
+.champ .lk{position:absolute;top:5px;right:5px;font-size:9px;background:#0b0f16cc;border-radius:4px;padding:0 2px;line-height:13px;color:#fbbf24}
+.champ.on{outline:2px solid var(--acc);outline-offset:-1px;background:#1c1934}
+.champ.on .nm{color:#fff}
+.champ.dim{opacity:.32}
+
+/* 상징 */
+.emblemgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;max-height:220px;overflow-y:auto}
+.emb{position:relative;border:1px solid #2a3648;background:#0f1622;border-radius:9px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.emb img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:6px;background:#0b0f16}
+.emb .nm{font-size:9px;color:#b9c5d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center}
+.emb.on{outline:2px solid var(--acc2);outline-offset:-1px;background:#0d2530}
+.emb .cnt{position:absolute;top:3px;right:3px;background:#22d3ee;color:#06202a;font-weight:800;font-size:9px;border-radius:5px;min-width:13px;text-align:center;line-height:13px}
+
+/* 시너지 현황 */
+.act-head{display:flex;align-items:baseline;gap:9px;padding:11px 13px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#171e2b,#141a25)}
+.act-head .big{font-size:25px;font-weight:800;letter-spacing:-1px}
+.act-head .big.ok{color:var(--ok)}
+.act-head .of{color:var(--dim);font-size:13px;font-weight:700}
+.bar{height:5px;border-radius:9px;background:#1d2637;overflow:hidden;flex:1;margin-left:6px;min-width:60px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#22d3ee);border-radius:9px}
+.trait-list{max-height:290px;overflow-y:auto;padding:6px}
+.trow{display:flex;align-items:center;gap:7px;padding:4px 6px;border-radius:8px}
+.trow:hover{background:#182234}
+.trow img{width:22px;height:22px;border-radius:5px;flex:0 0 auto;background:#0b0f16}
+.trow .tn{font-size:12px;font-weight:600;color:#c7d2e3;flex:0 0 auto;min-width:76px}
+.trow.act .tn{color:#fff}
+.trow .kind{font-size:9.5px;color:var(--dim2);border:1px solid #26334a;border-radius:4px;padding:0 3px}
+.pips{display:flex;gap:3px;margin-left:auto;align-items:center}
+.pip{font-size:10px;font-weight:800;padding:0 4px;border-radius:4px;background:#1b2434;color:var(--dim2);border:1px solid #243044;line-height:14px}
+.pip.on{background:#1f3d2b;color:#86efac;border-color:#2f6b46}
+.trow.act .pip.on{background:#3b2f7a;color:#c9c0ff;border-color:#6b5bd6}
+.cnt{font-size:11px;font-weight:800;color:#fff;min-width:14px;text-align:center}
+.cnt.zero{color:var(--dim2)}
+.needbar{display:flex;align-items:center;gap:4px}
+
+/* 추천 조합 */
+.combos{display:flex;flex-direction:column;gap:8px;padding:10px}
+.combo{border:1px solid #26344a;background:linear-gradient(180deg,#18202e,#141a25);border-radius:11px;padding:9px 10px}
+.combo:first-child{border-color:#4b3fa8;box-shadow:0 0 0 1px rgba(124,92,255,.18) inset}
+.combo-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.combo-top .t{font-size:12px;font-weight:700}
+.combo-top .m{color:var(--dim);font-size:11px}
+.combo-top .apply{margin-left:auto;padding:4px 9px;border-radius:7px;border:1px solid #4b3fa8;background:#241f45;color:#cfc6ff;font-size:11px;font-weight:700}
+.combo-top .apply:hover{background:#2f2860}
+.newunits{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+.newunit{display:flex;align-items:center;gap:4px;background:#101725;border:1px solid var(--c,#2a3648);border-radius:7px;padding:2px 6px 2px 2px;font-size:11px}
+.newunit img{width:20px;height:20px;border-radius:4px;display:block}
+.tags{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#1c2a3d;color:#9fd6ff;border:1px solid #27415c}
+.tag.gold{background:#3a2a08;color:#fcd34d;border-color:#5a4208}
+
+/* 표 */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #1f2937;vertical-align:top}
+th{color:var(--dim);font-weight:700;font-size:11px;position:sticky;top:0;background:#161d29;z-index:1}
+tbody tr:hover{background:#182234}
+td.num{text-align:right;font-variant-numeric:tabular-nums;color:#fcd34d;font-weight:700;white-space:nowrap}
+.scrolly{max-height:min(70vh,760px);overflow:auto;border-radius:10px;border:1px solid var(--line)}
+
+/* 해금 표 */
+.ulist{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:8px}
+.ucard{display:flex;gap:9px;padding:9px;border:1px solid #26344a;border-radius:10px;background:#141a25;align-items:flex-start}
+.ucard img{width:42px;height:42px;border-radius:8px;border:2px solid var(--c);flex:0 0 auto}
+.ucard .info{min-width:0;flex:1}
+.ucard .n{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px}
+.ucard .n .c{font-size:10px;color:var(--c);border:1px solid var(--c);border-radius:4px;padding:0 4px;font-weight:800}
+.ucard .lv{font-size:10px;color:#fbbf24;border:1px solid #5a4208;background:#3a2a08;border-radius:4px;padding:0 4px;font-weight:700}
+.ucard .cond{color:#c3cee0;font-size:11.5px;margin-top:3px}
+.ucard .tr{color:var(--dim);font-size:10.5px;margin-top:3px}
+.ucard.done{opacity:.55}
+.ucard.done .cond{text-decoration:line-through}
+.uck{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;border:1px solid #3a4a63;background:#101725;flex:0 0 auto;margin-top:2px;font-size:12px;line-height:1}
+.ucard.done .uck{background:#12321f;border-color:#2f6b46;color:#86efac}
+
+/* 시너지 설명 카드 */
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.tcard{border:1px solid #26344a;border-radius:11px;background:#141a25;padding:10px}
+.tcard h3{display:flex;align-items:center;gap:7px;margin:0 0 6px;font-size:12.5px}
+.tcard h3 img{width:24px;height:24px;border-radius:5px}
+.tcard h3 .kind{margin-left:auto;font-size:9.5px;color:var(--dim2);border:1px solid #26334a;border-radius:4px;padding:0 4px}
+.tcard p{margin:0 0 7px;color:#aab6c9;font-size:11.5px;white-space:pre-line}
+.tcard .tiers{display:flex;flex-direction:column;gap:5px}
+.tierline{display:flex;gap:7px;font-size:11.5px;align-items:baseline}
+.tierline .b{flex:0 0 auto;min-width:34px;text-align:center;font-weight:800;font-size:11px;color:#c9c0ff;background:#241f45;border:1px solid #4b3fa8;border-radius:5px;padding:0 5px}
+.tierline .x{color:#c7d2e3}
+
+details{border:1px solid #26344a;border-radius:11px;background:#141a25;margin-bottom:10px;overflow:hidden}
+details>summary{cursor:pointer;padding:10px 12px;font-weight:700;font-size:12.5px;list-style:none;display:flex;align-items:center;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"▾";margin-left:auto;color:var(--dim)}
+details[open]>summary{border-bottom:1px solid #26344a}
+details .inner{padding:10px 12px}
+.note{font-size:11px;color:var(--dim);margin:6px 0 0}
+.kv{display:flex;gap:8px;font-size:11.5px;color:#c3cee0;margin:3px 0}
+.kv b{color:var(--dim);font-weight:600;min-width:52px;flex:0 0 auto}
+#tip{position:fixed;z-index:99;max-width:330px;padding:8px 10px;border-radius:9px;background:#0b1018f2;border:1px solid #3a4a63;box-shadow:0 10px 30px #000a;font-size:11.5px;color:#dbe4f2;pointer-events:none;opacity:0;transition:opacity .08s}
+#tip.show{opacity:1}
+#tip .tt{font-weight:800;margin-bottom:3px;display:flex;gap:6px;align-items:center}
+#tip .tl{color:#9fd6ff}
+#tip .lk{color:#fbbf24;margin-top:4px}
+.spin{display:inline-block;width:11px;height:11px;border:2px solid #3a4a63;border-top-color:#22d3ee;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+footer{border-top:1px solid var(--line);margin-top:22px;padding-top:12px;color:var(--dim2);font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <b>롤체 SET 19 · 스미치 해금 도우미</b>
+      <span>프리즘 투어 — 고유·콜라보를 뺀 시너지 9개 활성화 조합 탐색 · 상징표 · 해금 조건표</span>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab on" data-view="calc">계산기</button>
+      <button class="tab" data-view="emblem">상징표</button>
+      <button class="tab" data-view="unlock">해금 조건표</button>
+      <button class="tab" data-view="reward">시너지·보상표</button>
+    </div>
+  </header>
+
+  <!-- ─────────── 계산기 ─────────── -->
+  <section class="view on" id="view-calc">
+    <div class="calc">
+      <div class="col-left">
+        <div class="panel">
+          <div class="panel-h">
+            <h2>기물 · 상징 선택</h2>
+            <span class="sub" id="champCount"></span>
+          </div>
+          <div class="panel-b toolbar">
+            <div class="searchrow">
+              <input type="search" id="q" placeholder="챔피언 이름 검색 (예: 스미치, 아칼리)">
+              <button class="chip" id="reset">초기화</button>
+            </div>
+            <div class="chips" id="costChips"></div>
+            <div class="chips">
+              <select id="traitSel"></select>
+              <select id="kindSel">
+                <option value="">계열+직업</option>
+                <option value="TRAIT">계열만</option>
+                <option value="CLASS">직업만</option>
+              </select>
+              <label class="hint" style="display:flex;align-items:center;gap:5px">
+                <input type="checkbox" id="allowLocked"> 해금 기물도 추천에 포함
+              </label>
+            </div>
+            <div class="selbar" id="selbar"></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <div class="panel-h"><h2>챔피언</h2><span class="sub">클릭해서 보유 기물 토글 · 🔒는 해금 필요</span></div>
+          <div class="panel-b"><div class="grid" id="grid"></div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">
+            <h2>보유 상징</h2>
+            <span class="sub">클릭 0 → 1 → 2개 · 해당 시너지 인원 +1</span>
+            <label class="hint" style="margin-left:auto;display:flex;align-items:center;gap:5px">
+              <input type="checkbox" id="onlyCraft" checked> 제작 가능만
+            </label>
+          </div>
+          <div class="panel-b">
+            <div class="emblemgrid" id="emblemGrid"></div>
+            <p class="note">뒤집개는 계열 상징, 프라이팬은 직업 상징 재료입니다. 자세한 조합은 <a href="#" data-goto="emblem">상징표</a> 탭.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="panel">
+          <div class="act-head" id="actHead"></div>
+          <div class="trait-list" id="traitList"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">
+            <h2>추천 조합</h2>
+            <span class="sub" id="comboSub"></span>
+            <span class="hint" style="margin-left:auto;display:flex;align-items:center;gap:5px">
+              최대 추가
+              <select id="maxAdd">
+                <option value="2">2명</option>
+                <option value="3">3명</option>
+                <option value="4" selected>4명</option>
+                <option value="5">5명</option>
+                <option value="6">6명</option>
+              </select>
+            </span>
+          </div>
+          <div class="combos" id="combos"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────── 상징표 ─────────── -->
+  <section class="view" id="view-emblem">
+    <div class="panel">
+      <div class="panel-h">
+        <h2>SET 19 상징 조합표</h2>
+        <span class="sub" id="embSub"></span>
+      </div>
+      <div class="panel-b">
+        <p class="note" style="margin-top:0">
+          상징은 <b>뒤집개 + 재료 1개</b>(계열) 또는 <b>프라이팬 + 재료 1개</b>(직업)로 제작합니다.
+          재료마다 나오는 상징이 정해져 있어 같은 재료로 다른 상징이 나오지 않습니다.
+          해금 기물 조건이나 하이퍼팝 2,400 열광처럼 상징이 따로 나오는 경로도 있습니다.
+        </p>
+        <div class="scrolly" style="margin-top:10px">
+          <table id="embTable"><thead><tr>
+            <th style="width:46px"></th><th>상징</th><th>획득 특성</th><th>재료 1</th><th>재료 2</th><th>장착 추가 효과</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+        <h3 style="font-size:12.5px;margin:18px 0 6px">제작 불가 상징</h3>
+        <div class="scrolly">
+          <table id="embTable2"><thead><tr>
+            <th style="width:46px"></th><th>상징</th><th>획득 특성</th><th>획득 경로</th><th>장착 추가 효과</th>
+          </tr></thead><tbody></tbody></table>
+        </div>
+        <h3 style="font-size:12.5px;margin:18px 0 6px">전략가 아이템 (뒤집개·프라이팬 조합)</h3>
+        <div class="scrolly">
+          <table id="tacTable"><thead><tr><th>아이템</th><th>조합</th><th>효과</th></tr></thead><tbody></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────── 해금 조건표 ─────────── -->
+  <section class="view" id="view-unlock">
+    <div class="panel">
+      <div class="panel-h">
+        <h2>SET 19 해금 조건표</h2>
+        <span class="sub" id="unlockSub"></span>
+        <span class="hint" style="margin-left:auto">조건을 채우면 다음 상점에 등장 · 한 번 해금하면 계속 유지</span>
+      </div>
+      <div class="panel-b">
+        <div class="chips" style="margin-bottom:10px">
+          <input type="search" id="uq" placeholder="해금 기물 이름·조건 검색" style="max-width:280px">
+          <span id="uCostChips" class="chips"></span>
+          <button class="linkbtn" id="uReset">체크 초기화</button>
+        </div>
+        <div class="ulist" id="ulist"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────────── 시너지·보상표 ─────────── -->
+  <section class="view" id="view-reward">
+    <div class="panel">
+      <div class="panel-h">
+        <h2>시너지 구간 효과 · 보상표</h2>
+        <span class="sub" id="rewSub"></span>
+      </div>
+      <div class="panel-b">
+        <div class="chips" style="margin-bottom:10px">
+          <input type="search" id="rq" placeholder="시너지·기물 검색" style="max-width:300px">
+          <select id="rKind">
+            <option value="">전체</option>
+            <option value="TRAIT">계열</option>
+            <option value="CLASS">직업</option>
+            <option value="UNIQUE">고유 특성</option>
+          </select>
+        </div>
+
+        <div id="rewardChamps"></div>
+        <div id="rewardTables"></div>
+        <h3 style="font-size:12.5px;margin:18px 0 8px">시너지 구간 효과 (계열 · 직업 · 고유)</h3>
+        <div class="tcards" id="traitCards"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    데이터 기준: TFT SET 19 프리즘 투어 <b>패치 19.1</b> · 수집일 2026-12-04 ·
+    챔피언·시너지·상징 조합은 brosgg.com 마스터 데이터, 보상표는 lolchess.gg(2026-12-02 갱신)·topmeta.gg 기준입니다.
+    게임 패치로 수치가 바뀔 수 있습니다.
+  </footer>
+</div>
+<div id="tip"></div>
+<script src="data.js"></script>
+<script src="rewards.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
